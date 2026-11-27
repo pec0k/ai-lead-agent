@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Lead Agent - демо</title>
+<style>
+  body{font-family:system-ui,sans-serif;margin:0;background:#f4f5f7;color:#1c1e21}
+  main{max-width:1100px;margin:0 auto;padding:20px}
+  h1{font-size:22px} .note{color:#666;font-size:13px}
+  form{background:#fff;padding:16px;border-radius:8px;margin:16px 0}
+  textarea{width:100%;min-height:110px;box-sizing:border-box;padding:8px;font:inherit}
+  button{padding:8px 16px;border:0;border-radius:6px;background:#2d6cdf;color:#fff;cursor:pointer}
+  table{width:100%;border-collapse:collapse;background:#fff;border-radius:8px;font-size:14px}
+  th,td{padding:8px;border-bottom:1px solid #eee;text-align:left;vertical-align:top}
+  .badge{padding:2px 8px;border-radius:10px;font-size:12px;background:#e5e7eb}
+  .review{background:#fde2e1} .hot{background:#d9f2e0}
+  td.draft{max-width:300px;white-space:pre-wrap;font-size:13px;color:#444}
+  #msg{margin-left:10px;font-size:13px}
+</style>
+</head>
+<body>
+<main>
+  <h1>AI Lead Agent</h1>
+  <p class="note">Учебно-демонстрационный проект. Вставьте текст заявки, агент извлечёт поля, оценит лид и подготовит черновик ответа (ничего не отправляется).</p>
+  <form id="f">
+    <textarea id="text" placeholder="Например: Здравствуйте, меня зовут Иван. Нужен Telegram-бот для записи клиентов, бюджет 80 000 руб, срок 3 недели. ivan@example.com"></textarea>
+    <p><button type="submit">Отправить заявку</button><span id="msg"></span></p>
+  </form>
+  <table>
+    <thead><tr><th>#</th><th>Статус</th><th>Оценка</th><th>Категория</th><th>Имя / контакт</th><th>Бюджет / срок</th><th>Черновик ответа</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+</main>
+<script>
+const rows = document.getElementById('rows');
+const msg = document.getElementById('msg');
+// Данные заявок недоверенные: везде textContent, никакого innerHTML.
+function cell(tr, text, cls){ const td = document.createElement('td'); td.textContent = text; if(cls) td.className = cls; tr.appendChild(td); return td; }
+async function load(){
+  const r = await fetch('/leads?limit=50');
+  const data = await r.json();
+  rows.replaceChildren();
+  for(const l of data){
+    const tr = document.createElement('tr');
+    if(l.needs_review) tr.className = 'review'; else if(l.score >= 60) tr.className = 'hot';
+    cell(tr, l.id);
+    cell(tr, l.status + (l.injection_suspected ? ' (injection?)' : '') + (l.review_reason ? ': ' + l.review_reason : ''));
+    cell(tr, l.score + '/100');
+    cell(tr, l.category);
+    cell(tr, (l.name || '-') + ' / ' + (l.contact || '-'));
+    cell(tr, (l.budget_amount ? l.budget_amount + ' ' + (l.budget_currency || '') : '-') + ' / ' + (l.deadline || '-'));
+    cell(tr, l.draft_reply || '-', 'draft');
+    rows.appendChild(tr);
+  }
+}
+document.getElementById('f').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  msg.textContent = 'Обработка...';
+  const r = await fetch('/leads', {method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({text: document.getElementById('text').value, source: 'web-demo'})});
+  msg.textContent = r.ok ? 'Готово' : 'Ошибка ' + r.status;
+  if(r.ok){ document.getElementById('text').value = ''; load(); }
+});
+load();
+</script>
+</body>
+</html>
