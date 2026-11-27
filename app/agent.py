@@ -15,9 +15,8 @@ from dataclasses import dataclass
 from pydantic import ValidationError
 
 from app.config import Settings
-from app.llm.anthropic_provider import LLMError
-from app.llm.base import LLMProvider
-from app.schemas import LeadAnalysis
+from app.llm.base import LLMError, LLMProvider
+from app.schemas import Category, LeadAnalysis
 from app.security import SYSTEM_PROMPT, build_user_prompt, detect_injection
 
 log = logging.getLogger(__name__)
@@ -50,7 +49,7 @@ class AgentResult:
     attempts: int = 0
 
 
-def _review_stub(reason: str, category: str = "other") -> LeadAnalysis:
+def review_stub(reason: str, category: Category = "other") -> LeadAnalysis:
     return LeadAnalysis(
         category=category, need="", score=0, needs_review=True, review_reason=reason,
         score_reasons=[reason],
@@ -70,12 +69,12 @@ class LeadAgent:
 
     def process(self, text: str) -> AgentResult:
         if not text.strip():
-            return AgentResult(_review_stub("пустая заявка"), provider="none")
+            return AgentResult(review_stub("пустая заявка"), provider="none")
 
         injection = detect_injection(text)
         analysis, attempts = self._run_loop(text)
         if analysis is None:
-            analysis = _review_stub("LLM не вернул валидный разбор")
+            analysis = review_stub("LLM не вернул валидный разбор")
         analysis = self._apply_guardrails(analysis, injection)
         return AgentResult(analysis, self.provider.name, injection, attempts)
 
@@ -136,7 +135,7 @@ class LeadAgent:
 
 
 def _tool_result(tool_use_id: str, content: str, is_error: bool = False) -> dict:
-    block = {"type": "tool_result", "tool_use_id": tool_use_id, "content": content}
+    block: dict = {"type": "tool_result", "tool_use_id": tool_use_id, "content": content}
     if is_error:
         block["is_error"] = True
     return block

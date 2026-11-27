@@ -4,16 +4,12 @@ import logging
 
 import httpx
 
-from app.llm.base import LLMResponse, ToolCall
+from app.llm.base import LLMError, LLMResponse, ToolCall
 
 log = logging.getLogger(__name__)
 
 API_URL = "https://api.anthropic.com/v1/messages"
 API_VERSION = "2023-06-01"
-
-
-class LLMError(RuntimeError):
-    pass
 
 
 class AnthropicProvider:

@@ -5,6 +5,9 @@ services:
       POSTGRES_USER: leads
       POSTGRES_PASSWORD: leads
       POSTGRES_DB: leads
+    ports:
+      # только localhost; нужен для прогона тестов на PostgreSQL с хоста
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:

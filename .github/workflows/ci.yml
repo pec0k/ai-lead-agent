@@ -3,6 +3,16 @@ on: [push, pull_request]
 jobs:
   test:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: leads
+          POSTGRES_PASSWORD: leads
+          POSTGRES_DB: leads
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U leads" --health-interval 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -11,6 +21,17 @@ jobs:
           cache: pip
       - run: pip install -r requirements-dev.txt
       - run: ruff check .
+      - run: mypy
       - run: pytest -q
         env:
           LLM_PROVIDER: mock
+      - name: pytest on PostgreSQL
+        run: pytest -q
+        env:
+          LLM_PROVIDER: mock
+          TEST_DATABASE_URL: postgresql+psycopg://leads:leads@127.0.0.1:5432/leads
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t ai-lead-agent .

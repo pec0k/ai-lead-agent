@@ -33,6 +33,12 @@ class LeadAnalysis(BaseModel):
             return None
         return v
 
+    @field_validator("budget_amount", mode="before")
+    @classmethod
+    def _zero_budget_is_unknown(cls, v):
+        # Реальный прогон показал: модель иногда пишет 0 вместо null, когда бюджет не назван.
+        return None if v == 0 else v
+
     @model_validator(mode="after")
     def _review_needs_reason(self):
         if self.needs_review and not self.review_reason:
@@ -57,6 +63,7 @@ class LeadOut(BaseModel):
     source: str
     raw_text: str
     status: LeadStatus
+    text_hash: str
     category: str
     name: str | None
     contact: str | None

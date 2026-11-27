@@ -17,6 +17,10 @@ class LLMResponse:
     content: list[dict] = field(default_factory=list)
 
 
+class LLMError(RuntimeError):
+    pass
+
+
 class LLMProvider(Protocol):
     name: str
 

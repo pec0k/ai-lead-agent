@@ -5,6 +5,8 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY app ./app
 COPY static ./static
+COPY alembic.ini ./
+COPY migrations ./migrations
 RUN useradd -m appuser && chown -R appuser /srv
 USER appuser
 EXPOSE 8000

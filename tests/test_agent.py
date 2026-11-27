@@ -3,8 +3,7 @@ import pytest
 from app.agent import LeadAgent
 from app.config import Settings
 from app.llm import MockProvider
-from app.llm.anthropic_provider import LLMError
-from app.llm.base import LLMResponse, ToolCall
+from app.llm.base import LLMError, LLMResponse, ToolCall
 from app.llm.mock import analyze_text
 from app.schemas import LeadAnalysis
 from tests.conftest import GOOD
@@ -114,3 +113,9 @@ def test_schema_rejects_review_without_reason_and_extra_fields():
         LeadAnalysis.model_validate({**base, "needs_review": True, "review_reason": None})
     with pytest.raises(ValueError):
         LeadAnalysis.model_validate({**base, "admin": True})
+
+
+def test_zero_budget_normalized_to_none():
+    """Регрессия из реального прогона: модель вернула budget_amount=0 для «бюджет обсудим»."""
+    a = LeadAnalysis.model_validate({**analyze_text(GOOD), "budget_amount": 0})
+    assert a.budget_amount is None

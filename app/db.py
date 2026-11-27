@@ -1,5 +1,6 @@
 import enum
 from datetime import UTC, datetime
+from pathlib import Path
 
 from sqlalchemy import JSON, Boolean, DateTime, Float, Integer, String, Text, create_engine
 from sqlalchemy.engine import Engine
@@ -7,6 +8,7 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
 
 
 class LeadStatus(str, enum.Enum):
+    pending = "pending"  # принята, ещё обрабатывается фоновым воркером
     new = "new"
     needs_review = "needs_review"
     in_progress = "in_progress"
@@ -30,7 +32,9 @@ class Lead(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
     source: Mapped[str] = mapped_column(String(50), default="api")
     raw_text: Mapped[str] = mapped_column(Text)
-    status: Mapped[str] = mapped_column(String(20), default=LeadStatus.new.value, index=True)
+    status: Mapped[str] = mapped_column(String(20), default=LeadStatus.pending.value, index=True)
+    # sha256 нормализованного текста: идемпотентность повторных отправок
+    text_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True)
 
     category: Mapped[str] = mapped_column(String(30), default="other")
     name: Mapped[str | None] = mapped_column(String(200), nullable=True)
@@ -57,3 +61,17 @@ def make_engine(url: str) -> Engine:
 
 def make_session_factory(engine: Engine) -> sessionmaker:
     return sessionmaker(bind=engine, expire_on_commit=False)
+
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def run_migrations(url: str) -> None:
+    """Применяет Alembic-миграции до head (вместо Base.metadata.create_all)."""
+    from alembic import command
+    from alembic.config import Config
+
+    cfg = Config(str(ROOT / "alembic.ini"))
+    cfg.set_main_option("script_location", str(ROOT / "migrations"))
+    cfg.attributes["url"] = url
+    command.upgrade(cfg, "head")

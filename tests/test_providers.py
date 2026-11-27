@@ -7,7 +7,7 @@ import pytest
 
 from app.config import Settings
 from app.llm import AnthropicProvider, MockProvider, make_provider
-from app.llm.anthropic_provider import LLMError
+from app.llm.base import LLMError
 from app.notifier import NullNotifier, TelegramNotifier, make_notifier
 
 
